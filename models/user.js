@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 
+const validator = requite('validator');
+
 const userSchema = new mongoose.Schema({
   name: {
     type: String,
@@ -22,6 +24,21 @@ const userSchema = new mongoose.Schema({
       },
       message: 'invalid URL',
     },
+  },
+  email: {
+    type: String,
+    required: true,
+    unique: true,
+    validate: {
+      validator(value) {
+        return validator.isEmail(value);
+      },
+      message: 'invalid email',
+    },
+  },
+  password: {
+    type: String,
+    required: true,
   },
 });
 

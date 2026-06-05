@@ -1,3 +1,4 @@
+const bcrypt = require('bcryptjs');
 const users = require('../models/user.js');
 
 const ERROR_CODE = 400;
@@ -39,9 +40,18 @@ const getUserById = (req, res) => {
 };
 
 const createUsers = (req, res) => {
-  const { name, about, avatar } = req.body;
-  users
-    .create({ name, about, avatar })
+  const { name, about, avatar, email, password } = req.body;
+  bcrypt
+    .hash(password, 10)
+    .then((hash) =>
+      users.create({
+        name,
+        about,
+        avatar,
+        email,
+        password: hash,
+      }),
+    )
     .then((user) => res.json(user))
     .catch((err) => {
       if (err.name === 'ValidationError') {
