@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const users = require('../models/user.js');
 
 const ERROR_CODE = 400;
@@ -109,10 +110,36 @@ const userPatchAvatar = (req, res) => {
     });
 };
 
+const login = (req, res) => {
+  const { email, password } = req.body;
+
+  users
+    .findOne({ email })
+    .select('+password')
+    .then((user) => {
+      if (!user) {
+        return res.status(401).json({ message: 'Incorrect email or password' });
+      }
+      return bcrypt.compare(password, user.password).then((matched) => {
+        if (!matched) {
+          return res
+            .status(401)
+            .json({ message: 'Incorrect email or password' });
+        }
+        const token = jwt.sign({ _id: user._id }, 'some-secret-key', {
+          expiresIn: '7d',
+        });
+        return res.json({ token });
+      });
+    })
+    .catch(() => res.status(500).json({ message: 'Something went wrong' }));
+};
+
 module.exports = {
   getUsers,
   getUserById,
   createUsers,
   userPatchNameAndBody,
   userPatchAvatar,
+  login,
 };

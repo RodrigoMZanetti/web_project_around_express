@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const usersRouter = require('./routes/users');
 const cardsRouter = require('./routes/cards');
+const { login, createUsers } = require('./controllers/users.js');
 
 mongoose.connect('mongodb://localhost:27017/aroundb');
 
@@ -16,6 +17,9 @@ app.use((req, res, next) => {
 
   next();
 });
+
+app.post('/signin', login);
+app.post('/signup', createUsers);
 
 app.use('/users', usersRouter);
 app.use('/cards', cardsRouter);
