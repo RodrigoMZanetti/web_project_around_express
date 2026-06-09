@@ -31,15 +31,19 @@ const createCards = (req, res) => {
 
 const deleteCards = (req, res) => {
   const { id } = req.params;
+
   cards
-    .findByIdAndDelete(id)
+    .findById(id)
     .orFail(() => {
       const error = new Error('No cards were found with that ID');
       error.statusCode = 404;
       throw error;
     })
     .then((card) => {
-      res.json(card);
+      if (card.owner.toString() !== req.user._id.toString()) {
+        return res.status(403).json({ message: 'Forbidden' });
+      }
+      return cards.findByIdAndDelete(id).then(() => res.json(card));
     })
     .catch((err) => {
       if (err.name === 'CastError') {

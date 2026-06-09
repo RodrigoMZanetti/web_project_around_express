@@ -135,6 +135,14 @@ const login = (req, res) => {
     .catch(() => res.status(500).json({ message: 'Something went wrong' }));
 };
 
+const getCurrentUser = (req, res) => {
+  const user = req.user._id;
+  users
+    .findById(user)
+    .then((user) => res.json(user))
+    .catch(() => res.status(500).json({ message: 'Something went wrong' }));
+};
+
 module.exports = {
   getUsers,
   getUserById,
@@ -142,4 +150,5 @@ module.exports = {
   userPatchNameAndBody,
   userPatchAvatar,
   login,
+  getCurrentUser,
 };
