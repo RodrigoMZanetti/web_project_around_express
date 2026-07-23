@@ -1,3 +1,5 @@
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const users = require('../models/user.js');
 
 const ERROR_CODE = 400;
@@ -39,9 +41,18 @@ const getUserById = (req, res) => {
 };
 
 const createUsers = (req, res) => {
-  const { name, about, avatar } = req.body;
-  users
-    .create({ name, about, avatar })
+  const { name, about, avatar, email, password } = req.body;
+  bcrypt
+    .hash(password, 10)
+    .then((hash) =>
+      users.create({
+        name,
+        about,
+        avatar,
+        email,
+        password: hash,
+      }),
+    )
     .then((user) => res.json(user))
     .catch((err) => {
       if (err.name === 'ValidationError') {
@@ -99,10 +110,45 @@ const userPatchAvatar = (req, res) => {
     });
 };
 
+const login = (req, res) => {
+  const { email, password } = req.body;
+
+  users
+    .findOne({ email })
+    .select('+password')
+    .then((user) => {
+      if (!user) {
+        return res.status(401).json({ message: 'Incorrect email or password' });
+      }
+      return bcrypt.compare(password, user.password).then((matched) => {
+        if (!matched) {
+          return res
+            .status(401)
+            .json({ message: 'Incorrect email or password' });
+        }
+        const token = jwt.sign({ _id: user._id }, 'some-secret-key', {
+          expiresIn: '7d',
+        });
+        return res.json({ token });
+      });
+    })
+    .catch(() => res.status(500).json({ message: 'Something went wrong' }));
+};
+
+const getCurrentUser = (req, res) => {
+  const user = req.user._id;
+  users
+    .findById(user)
+    .then((user) => res.json(user))
+    .catch(() => res.status(500).json({ message: 'Something went wrong' }));
+};
+
 module.exports = {
   getUsers,
   getUserById,
   createUsers,
   userPatchNameAndBody,
   userPatchAvatar,
+  login,
+  getCurrentUser,
 };
